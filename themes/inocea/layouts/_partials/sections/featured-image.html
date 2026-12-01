@@ -1,4 +1,4 @@
-{{- /* De h1 wordt een label in een eigen container, de eerste foto gaat links, de rest van de content rechts; slow_sticky in de frontmatter maakt de foto slow-sticky. */ -}}
+{{- /* De h1 wordt een label in een eigen container, de eerste foto gaat links, de rest van de content rechts; slow_sticky in de frontmatter maakt de foto slow-sticky, scroll_snap laat de scroll stoppen zodra de content helemaal in beeld is (js/snap.js). */ -}}
 {{- $label := partial "section_label.html" .Content -}}
 {{- $content := string .Content -}}
 {{- $title := "" -}}
@@ -15,7 +15,7 @@
         <div{{ if .Page.Params.slow_sticky }} class="slow-sticky"{{ end }}>
             {{ $image | safeHTML }}
         </div>
-        <div>
+        <div{{ if .Page.Params.scroll_snap }} data-snap{{ end }}>
             {{ $content | safeHTML }}
         </div>
     </div>

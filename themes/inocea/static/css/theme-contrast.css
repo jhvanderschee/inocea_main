@@ -18,11 +18,23 @@ body:has(section.video-header) {
     & header :is(.logo img, button) { filter: invert(1); }
     & header::before { background: var(--my-black); }
     & header a { color: var(--my-white); }
-    & :is(main, .programs-block) > section:is(:not(.reveal), .visible):not(.has-facilities) h2 { border-color: var(--my-soft-white); }
-    & :is(main, .programs-block) > section.has-facilities { --faded-color: var(--my-black-40); background: var(--my-soft-white); color: var(--main-color); }
+    /* Weg van de bovenkant is de header wit (js/hasscrolled.js zet body.scrolled), terug bovenaan vervaagt hij weer naar donker. Bij het wegschuiven wisselt hij pas als hij uit beeld is. */
+    --header-overgang: .4s ease;
+    &.scrolled.header-hidden { --header-overgang: 0s .3s; }
+    & header { transition: transform .3s ease, background-color var(--header-overgang), color var(--header-overgang); }
+    & header::before { transition: background-color var(--header-overgang); }
+    & header a { transition: color var(--header-overgang); }
+    & header :is(.logo img, button) { transition: filter var(--header-overgang); }
+    &.scrolled header { --background-color: var(--my-white); background: var(--my-white); color: var(--my-black); }
+    &.scrolled header::before { background: var(--my-white); }
+    &.scrolled header a { color: var(--my-black); }
+    &.scrolled header :is(.logo img, button) { filter: none; }
+    & :is(main, .programs-block) > section:is(:not(.reveal), .visible):not(.has-facilities, .wide:has(+ .featured-image)) h2 { border-color: var(--my-soft-white); }
+    & :is(main, .programs-block) > section.has-facilities { --faded-color: var(--my-black-40); padding-bottom: 5rem; background: var(--my-soft-white); color: var(--main-color); }
     & section.video-header .media { margin-bottom: 0; }
     & section.video-header + section { --section-padding-top: 2rem; }
-    & main > section.wide:has(+ section.featured-image) { padding-bottom: var(--label-margin-bottom); background: var(--my-full-black);
+    /* Het label boven de bedrijven: donker op wit. */
+    & main > section.wide:has(+ section.featured-image) { --faded-color: var(--my-black-40); padding-bottom: var(--label-margin-bottom); background: var(--my-white); color: var(--my-black);
         & h2 { margin-bottom: 0; }
     }
     & .programs .tabbable-nav button { color: var(--my-white-40); }
@@ -52,6 +64,7 @@ section.overlay {
 }
 
 /* --------------- PROGRAMS --------------- */
+section.has-programs { padding-block: 4.5rem 4rem; }
 @media only screen and (min-width: 1001px) {
     section.has-programs { --label-margin-bottom: 3.5rem; }
 }
@@ -62,6 +75,8 @@ div.programs {
 }
 /* Brede schermen: de slider blijft met de secties ervoor en erna midden in beeld en de scroll schuift de kaarten door (js/programs.js); het blok is slow-sticky. */
 .programs-block { --aanloop: .4; --uitloop: .4; position: sticky; top: var(--top, 0); }
+/* Staan main en de footer in het blok, dan is de stage een item in de grid van body: niet breder dan het scherm, net als main en footer. */
+.programs-stage { min-width: 0; }
 @media only screen and (min-width: 769px) and (prefers-reduced-motion: no-preference) {
     div.programs {
         --programs-pin: 1;
@@ -84,7 +99,7 @@ ul.facilities {
     margin-top: 0; grid-gap: 2rem; 
     & > li { min-width: 0; }
     & :is(.card .focus, .caption) { font-size: var(--font-size-small); }
-    & .caption { padding: .25rem 4.5rem .25rem .5rem; overflow: visible; line-height: 1.5rem; white-space: normal; text-overflow: clip; }
+    & .caption { padding: .25rem 4.5rem .25rem .5rem; overflow: hidden; line-height: 1.5rem; white-space: nowrap; text-overflow: ellipsis; }
     & .caption .flag { max-width: 4rem; object-fit: cover; }
 
     & dialog { width: min(33.5rem, calc(100% - 2rem)); }
@@ -132,23 +147,32 @@ section.featured-image {
 }
 
 /* --------------- BEDRIJVEN OP HOME --------------- */
-/* Foto zacht sticky over de volle breedte (js/slow-sticky.js), de tekst schuift er in een donker paneel van minstens een schermhoogte helemaal overheen. */
+/* Foto zacht sticky over de volle breedte (js/slow-sticky.js), de tekst schuift er in een donker paneel overheen. */
+/* Het paneel is zo hoog als de tekst, dus de foto laat los zodra de tekst helemaal in beeld is en schuift dan met het paneel weg naar het volgende bedrijf. */
 body:has(section.video-header) section.featured-image {
     padding-block: 0;
     & .container:last-child { display: block; width: 100%; max-width: none; margin: 0; }
-    & .container:last-child > div:first-child { --aanloop: 0; --uitloop: .4; position: sticky; top: 0; width: 100%; height: 100vh; height: 100lvh; padding: 0; }
+    & .container:last-child > div:first-child { --aanloop: 0; --uitloop: 0; position: sticky; top: 0; width: 100%; height: 100vh; height: 100lvh; padding: 0; }
     & .container:last-child > div:first-child img { height: 100%; aspect-ratio: auto; }
-    & .container:last-child > div:last-child { position: relative; display: flow-root; min-height: 100vh; min-height: 100lvh; padding: 4rem max(var(--gutter-side), (100% - var(--max-width)) / 2) 5rem; background: rgb(0 0 0 / .5); backdrop-filter: blur(1rem); }
+    /* De foto staat er meteen, zonder de fade van js/scroll-reveal.js. */
+    & img.fade-in { opacity: 1; transition: none; }
+    & .container:last-child > div:last-child { position: relative; display: flow-root; padding: 4rem max(var(--gutter-side), (100% - var(--max-width)) / 2) 3.75rem; background: rgb(0 0 0 / .5); backdrop-filter: blur(1rem); }
     & .container:last-child > div:last-child > :is(h2, h3) { float: left; clear: left; width: 40%; }
     & .container:last-child > div:last-child > p { margin-left: 50%; }
     & a.btn::after { background-image: url('/img/arrow-right-small-white.svg'); }
 
+    /* Zonder Lenis doet de browser de scroll-snap (js/snap.js zet html.scroll-snap): de tekst onderaan in beeld, of in de vrije vlakken ervoor en erna. */
+    & [data-snap] { scroll-snap-align: end; scroll-snap-stop: always; }
+
     @media only screen and (max-width: 768px) {
-        & .container:last-child > div:last-child { padding-block: 2.5rem 3rem; }
+        & .container:last-child > div:last-child { padding-block: 2.5rem 2.25rem; }
         & .container:last-child > div:last-child > :is(h2, h3) { float: none; width: auto; }
         & .container:last-child > div:last-child > p { margin-left: 0; }
     }
 }
+html.scroll-snap { scroll-snap-type: y mandatory; }
+/* De vrije stukken voor en na de reeks: hoger dan het scherm, dus de browser mag er overal stoppen. */
+.snap-vrij { position: absolute; left: 0; width: 1px; pointer-events: none; visibility: hidden; scroll-snap-align: start; }
 
 /* --------------- FOOTER --------------- */
 @media only screen and (min-width: 1001px) and (max-width: 1100px) {

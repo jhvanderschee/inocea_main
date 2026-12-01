@@ -22,12 +22,16 @@ document.querySelectorAll("header nav a").forEach(function(a) {
     });
 });
 
+// body.scrolled: weg van de bovenkant (de donkere home maakt de header dan wit).
+document.body.classList.toggle("scrolled", window.scrollY >= 50);
+
 window.addEventListener("scroll", function() {
     const y = window.scrollY;
+    document.body.classList.toggle("scrolled", y >= 50);
     if (y < 50) {
         document.body.classList.remove("header-hidden");
     } else if (Date.now() >= anchorScrollUntil) {
-        if (y > lastScrollY + 5) document.body.classList.add("header-hidden");
+        if (y > lastScrollY + 5 && !window.headerBlijft?.()) document.body.classList.add("header-hidden");
         else if (y < lastScrollY - 5) document.body.classList.remove("header-hidden");
     }
     lastScrollY = y;

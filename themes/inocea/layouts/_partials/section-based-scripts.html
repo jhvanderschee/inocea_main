@@ -1,4 +1,4 @@
-{{/* Script en de strings waarvan er één in de gerenderde content moet staan, zodat elke schrijfwijze van een shortcode telt; slow_sticky in de frontmatter laadt slow-sticky.js ook. */}}
+{{/* Script en de strings waarvan er één in de gerenderde content moet staan, zodat elke schrijfwijze van een shortcode telt; slow_sticky in de frontmatter laadt slow-sticky.js ook, scroll_snap laadt snap.js. */}}
 {{ $scripts := dict
     "carousel.js"         (slice `class="carousel`)
     "accordion.js"        (slice `class="accordion`)
@@ -15,11 +15,12 @@
     "multiselect.js"      (slice `[]" id=`)
     "programs.js"         (slice `class="tabbable programs"`)
     "slow-sticky.js"      (slice `class="slow-sticky` `class="tabbable programs"`)
+    "snap.js"             (slice)
 }}
 
 {{- $html := .Content }}
 {{- range $src, $matches := $scripts }}
-    {{- $nodig := and (eq $src "slow-sticky.js") $.Params.slow_sticky }}
+    {{- $nodig := or (and (eq $src "slow-sticky.js") $.Params.slow_sticky) (and (eq $src "snap.js") $.Params.scroll_snap) }}
     {{- range $matches }}{{ if in $html . }}{{ $nodig = true }}{{ end }}{{ end }}
     {{- if $nodig }}
     <script defer src="/js/{{ $src }}?version={{ now }}"></script>

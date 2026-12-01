@@ -1,7 +1,7 @@
-// Programma's: staat --programs-pin in de stijl aan, dan blijft de slider midden in beeld, met de secties ervoor en erna (samen in .programs-block, dat sticky staat),
+// Programma's: staat --programs-pin in de stijl aan, dan blijft de slider midden in beeld, met de secties ervoor en erna of de footer (samen in .programs-block, dat sticky staat),
 // en schuift de scroll de kaarten door tot de laatste. Wat niet in beeld past steekt boven en onder uit. Een lege ruimte onder het blok,
-// zo hoog als de verschuiving, maakt daar plaats voor; daarna scrolt de pagina verder. Het blok is slow-sticky (js/slow-sticky.js):
-// de verschuiving volgt de afgeremde plek van het blok, zodat ook het begin en einde zacht gaan.
+// zo hoog als de verschuiving plus de twee remmen, maakt daar plaats voor; daarna scrolt de pagina verder. Het blok is slow-sticky (js/slow-sticky.js):
+// het remt zacht af bij aankomst en trekt zacht op bij vertrek, en de kaarten schuiven alleen daartussen, als het blok helemaal stilstaat.
 function setupProgramsPin() {
     document.querySelectorAll("div.programs").forEach(div => {
         const
@@ -9,14 +9,20 @@ function setupProgramsPin() {
             row = div.querySelector(".tabbable-items"),
             buttons = [...div.querySelectorAll("button[data-for]")],
             section = div.closest("section"),
-            parts = [section.previousElementSibling, section, section.nextElementSibling].filter(el => el?.tagName == "SECTION"),
+            main = section.parentElement,
+            buren = [section.previousElementSibling, section, section.nextElementSibling].filter(el => el?.tagName == "SECTION"),
+            // Zonder sectie erna is de footer de buur eronder: bestaat main alleen uit deze secties, dan gaan main en de footer samen in het blok
+            // (zo blijft de footer buiten main) en staat de footer tijdens het doorschuiven onder de slider; wat niet past steekt onder het scherm uit.
+            footer = !section.nextElementSibling && main.tagName == "MAIN" && main.nextElementSibling?.tagName == "FOOTER" && [...main.children].every(el => buren.includes(el)) ? main.nextElementSibling : null,
+            parts = footer ? [main, footer] : buren,
             stage = document.createElement("div"),
             block = document.createElement("div"),
             room = document.createElement("div"),
             zacht = typeof slowSticky == "function";
 
-        let on = false, top = 0, step = 0, shift = 0, stageTop = 0, height = 0, aanloop = 0, uitloop = 0, active = -1, x = null;
+        let on = false, top = 0, step = 0, shift = 0, voor = 0, ruimte = 0, stageTop = 0, height = 0, aanloop = 0, uitloop = 0, active = -1, x = null;
 
+        stage.className = "programs-stage";
         block.className = "programs-block slow-sticky";
         room.setAttribute("aria-hidden", "true");
 
@@ -38,12 +44,13 @@ function setupProgramsPin() {
                 buttons[i].closest("ul").scrollTo(buttons[i].offsetLeft, 0);
             },
             // Alleen rekenen met de scrollpositie: hoever het blok (afgeremd) achterblijft bij waar het zonder sticky zou staan.
+            // Tijdens de rem bij aankomst groeit die achterstand tot voor; pas daarna, als het blok stilstaat, schuiven de kaarten.
             place = () => {
                 if (!on) return;
                 const
                     natural = stageTop - window.scrollY,
-                    pinned = zacht ? stickyPositie(natural, natural + height + shift, aanloop, uitloop, top, height) : Math.min(Math.max(top, natural), natural + shift),
-                    next = Math.round(Math.min(shift, Math.max(0, pinned - natural)) * 10) / 10;
+                    pinned = zacht ? stickyPositie(natural, natural + height + ruimte, aanloop, uitloop, top, height) : Math.min(Math.max(top, natural), natural + ruimte),
+                    next = Math.round(Math.min(shift, Math.max(0, pinned - natural - voor)) * 10) / 10;
                 if (next === x) return;
                 x = next;
                 // Direct op de rij, niet als custom property op de slider: dan hoeft alleen de rij opnieuw gestijld.
@@ -57,12 +64,15 @@ function setupProgramsPin() {
                 x = null;
                 step = on ? items[1].offsetLeft - items[0].offsetLeft : 0;
                 shift = step * (items.length - 1);
-                room.style.height = on ? `${shift}px` : "";
-                if (!on) return row.style.translate = "";
+                if (!on) {
+                    room.style.height = "";
+                    return row.style.translate = "";
+                }
                 // De slider midden in beeld (de header is weg tijdens het naar beneden scrollen); het blok mag boven het scherm beginnen,
                 // maar schuift op als er anders boven of onder een lege rand in beeld komt die het blok had kunnen vullen.
                 // Past de slider ook helemaal in beeld met het blok vanaf de bovenkant, dan blijft de sectie ervoor heel (een paginatitel).
                 block.style.removeProperty("--aanloop");
+                block.style.removeProperty("--uitloop");
                 const
                     stijl = getComputedStyle(block),
                     above = div.getBoundingClientRect().top - block.getBoundingClientRect().top,
@@ -79,12 +89,22 @@ function setupProgramsPin() {
                     aanloop = Math.max(0, 2 * (stageTop - top) / innerHeight);
                     block.style.setProperty("--aanloop", aanloop);
                 }
+                // Met de footer eindigt het blok op de bodem van de pagina: de rem aan het eind reikt niet tot daar, anders blijft onder de footer een strook leeg.
+                if (footer && uitloop * innerHeight / 2 > top - over) {
+                    uitloop = Math.max(0, 2 * (top - over) / innerHeight);
+                    block.style.setProperty("--uitloop", uitloop);
+                }
+                // De rem bij aankomst loopt tot een halve zone voorbij het vastzetpunt, die bij vertrek begint een halve zone ervoor:
+                // de lege ruimte groeit met beide, zodat de kaarten even ver schuiven terwijl het blok stilstaat.
+                voor = aanloop * innerHeight / 2;
+                ruimte = voor + shift + uitloop * innerHeight / 2;
+                room.style.height = `${ruimte}px`;
                 if (zacht) slowSticky(block);
                 place();
             },
-            // Een nummer of pijl scrolt naar de plek van die kaart zonder rem; bij de eerste en de laatste staat de rij dan een fractie verschoven.
+            // Een nummer of pijl scrolt naar de plek van die kaart.
             go = i => {
-                const y = stageTop - top + Math.max(0, Math.min(items.length - 1, i)) * step;
+                const y = stageTop - top + voor + Math.max(0, Math.min(items.length - 1, i)) * step;
                 window.lenis ? window.lenis.scrollTo(y) : window.scrollTo({ top: y, behavior: "smooth" });
             };
 
@@ -95,6 +115,13 @@ function setupProgramsPin() {
             e.stopPropagation();
             go(button.dataset.for ? +button.dataset.for : active + +button.dataset.dir);
         }, true);
+
+        // Staat het blok vast zonder boven het scherm uit te steken, dan beweegt er verticaal niets en blijft de header staan (js/hasscrolled.js).
+        window.headerBlijft = () => {
+            if (!on || top < 0) return false;
+            const natural = stageTop - window.scrollY;
+            return natural <= top && natural + height + ruimte >= top + height;
+        };
 
         if (window.lenis) window.lenis.on("scroll", place);
         else window.addEventListener("scroll", place, { passive: true });
