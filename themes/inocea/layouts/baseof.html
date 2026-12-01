@@ -16,8 +16,8 @@
       <meta name="description" content="{{ $.Site.Params.description }}">
     {{ end }}
 
-    <link rel="shortcut icon" type="image/png" href="/img/favicon.png">
-    <link rel="shortcut icon" sizes="192x192" href="/img/favicon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon.png">
+    {{ if fileExists "static/favicon.ico" }}<link rel="icon" href="/favicon.ico" sizes="48x48">{{ end }}
     <link rel="apple-touch-icon" href="/img/favicon.png">
 
     <link rel="canonical" href="{{ .Permalink }}" />
